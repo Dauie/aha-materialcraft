@@ -84,11 +84,11 @@ fn about(app: &mut MaterialCraftApp, ui: &mut Ui) {
     ];
     if nightly {
         // Opening the issue form leaves diagnostics and documents local
-        links.push(AboutLink::new(tr("Report a problem"), "https://github.com/storytold/materialcraft/issues/new"));
+        links.push(AboutLink::new(tr("Upstream MaterialCraft issues"), "https://github.com/storytold/materialcraft/issues/new"));
     }
 
     let blurb =
-        format!("{} {}", tr("Node-based procedural materials, built in pure Rust."), tr("An open-source Crafting App by the ArtCraft team and community."));
+        format!("{} {}", tr("Node-based procedural materials, built in pure Rust."), tr("An independent fork of MaterialCraft by the ArtCraft team and community."));
     let info = AboutInfo::new(crate::os_window::name_for(identity), blurb, version).links(links).built_with("MIT OR Apache-2.0");
 
     let mut open = true;

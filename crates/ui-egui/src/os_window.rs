@@ -41,8 +41,8 @@ pub fn app_id() -> &'static str {
 
 pub const fn name_for(identity: LaunchIdentity) -> &'static str {
     match identity {
-        LaunchIdentity::Stable => "MaterialCraft",
-        LaunchIdentity::NightlyV1 => "MaterialCraft Nightly",
+        LaunchIdentity::Stable => "Aha Kiln",
+        LaunchIdentity::NightlyV1 => "Aha Kiln Nightly",
     }
 }
 
@@ -67,4 +67,11 @@ mod tests {
         assert!(!stable_services_for(LaunchIdentity::NightlyV1));
         assert!(name_for(LaunchIdentity::NightlyV1).ends_with("Nightly"));
     }
+}
+
+#[cfg(test)]
+#[test]
+fn studio_channel_names_are_exact() {
+    assert_eq!(name_for(LaunchIdentity::Stable), "Aha Kiln");
+    assert_eq!(name_for(LaunchIdentity::NightlyV1), "Aha Kiln Nightly");
 }

@@ -174,7 +174,7 @@ fn report_launch_profile_error(error: &str) {
         }
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
         let _ = rfd::MessageDialog::new()
-            .set_title("MaterialCraft Nightly")
+            .set_title("Aha Kiln Nightly")
             .set_description(error)
             .set_level(rfd::MessageLevel::Error)
             .set_buttons(rfd::MessageButtons::Ok)
@@ -319,7 +319,10 @@ fn main() {
     use craft_window::policy;
     let window_frame = policy::decide_for(craft_window::Prefix::new("MATERIALCRAFT"), policy::Backend::from_env(), policy::TitleBarPref::Integrated);
     let mut viewport = policy::apply(
-        egui::ViewportBuilder::default().with_title(os_window::name_for(os_window::identity())).with_inner_size(DEFAULT_SIZE).with_min_inner_size(MIN_SIZE),
+        egui::ViewportBuilder::default()
+            .with_title(if nightly { "Aha Kiln Nightly" } else { "Aha Kiln" })
+            .with_inner_size(DEFAULT_SIZE)
+            .with_min_inner_size(MIN_SIZE),
         &window_frame.frame,
     );
 
@@ -412,16 +415,16 @@ fn main() {
             }
             if previous_nightly_unclean || session_health_warning {
                 let message = if previous_nightly_unclean {
-                    "The previous MaterialCraft Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent."
+                    "The previous Aha Kiln Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent."
                 } else {
-                    "MaterialCraft Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
+                    "Aha Kiln Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
                 };
                 app.toast(message, false);
                 exit_notice.store(previous_nightly_unclean, std::sync::atomic::Ordering::Relaxed);
             }
 
             Ok(Box::new(app.with_display_loss_recovery(|message| {
-                let _ = rfd::MessageDialog::new().set_title("MaterialCraft").set_description(message).set_level(rfd::MessageLevel::Error).show();
+                let _ = rfd::MessageDialog::new().set_title("Aha Kiln").set_description(message).set_level(rfd::MessageLevel::Error).show();
             })))
         }),
     );

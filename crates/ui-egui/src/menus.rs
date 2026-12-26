@@ -212,7 +212,7 @@ pub const CATALOG: &[Row] = &[
     sep("Help"),
     #[cfg(not(target_arch = "wasm32"))]
     it("Help", "Check for updates...", "ui.help.checkForUpdates", None),
-    it("Help", "About MaterialCraft...", "ui.about", None),
+    it("Help", "About Aha Kiln...", "ui.about", None),
 ];
 
 fn is_ui(id: &str) -> bool {

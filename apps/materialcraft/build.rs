@@ -107,13 +107,13 @@ fn windows_resources(nightly: bool, built_version: &str) {
     let description = if cli {
         "MaterialCraft command-line tool"
     } else if nightly {
-        "MaterialCraft Nightly procedural material designer"
+        "Aha Kiln Nightly procedural material designer"
     } else {
-        "MaterialCraft procedural material designer"
+        "Aha Kiln procedural material designer"
     };
     let mut res = winresource::WindowsResource::new();
     res.set_icon(build_channel::windows_icon_path(nightly))
-        .set("ProductName", if nightly && !cli { "MaterialCraft Nightly" } else { "MaterialCraft" })
+        .set("ProductName", if name.ends_with("-cli") { if nightly && !cli { "MaterialCraft Nightly" } else { "MaterialCraft" } } else if nightly { "Aha Kiln Nightly" } else { "Aha Kiln" })
         .set("FileDescription", description)
         .set("CompanyName", "Learning Machines LLC")
         .set("LegalCopyright", "Copyright (c) the MaterialCraft contributors. MIT OR Apache-2.0.")
@@ -122,6 +122,12 @@ fn windows_resources(nightly: bool, built_version: &str) {
     if nightly && !cli {
         // Launcher verifies the PE ProductVersion against the exact feed identity, not FileVersion.
         res.set("ProductVersion", built_version);
+    }
+    if !name.ends_with("-cli") {
+        res.set("Comments", if nightly { "materialcraft/nightly-v1" } else { "materialcraft/stable" });
+        if !nightly {
+            res.set("ProductVersion", built_version);
+        }
     }
     if let Err(e) = res.compile() {
         if std::env::var_os("MATERIALCRAFT_REQUIRE_WINRES").is_some() {

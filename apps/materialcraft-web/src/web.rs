@@ -34,7 +34,7 @@ pub fn start() {
                 Err(e) => {
                     log::error!("MaterialCraft failed to start: {e}");
                     el.set_text_content(Some(&format!(
-                        "MaterialCraft failed to start: {e}. It needs a browser with WebGPU (current Chrome, Edge or Safari) or at least WebGL2."
+                        "Aha Kiln failed to start: {e}. It needs a browser with WebGPU (current Chrome, Edge or Safari) or at least WebGL2."
                     )));
                 }
             }
