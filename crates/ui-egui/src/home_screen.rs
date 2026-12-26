@@ -1,5 +1,5 @@
 //! Help ▸ Home screen, also shown at startup: start a graph from a template, open a package or a
-//! recent one, and find the tutorials, documentation and community
+//! recent one
 
 use craft_ui::choice::Checkbox;
 use craft_ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
@@ -14,11 +14,10 @@ use crate::MaterialCraftApp;
 use crate::i18n::tr;
 use crate::template_card::TemplateCard;
 
-/// The links down the left side, under their headings: (heading, [(label, Help menu id)])
-const LINKS: [(&str, &[(&str, &str)]); 2] = [
-    ("Learn", &[("Tutorials", "ui.help.tutorials"), ("Documentation", "ui.help.docs"), ("What's new", "ui.help.news")]),
-    ("Community", &[("Community (Discord)", "ui.help.discord"), ("Report a bug", "ui.help.bug"), ("All Craft apps", "ui.help.apps")]),
-];
+/// The links down the left side: [(label, Help menu id)]
+const LINKS: [(&str, &str); 1] = [("Shortcuts list", "ui.help.shortcuts")];
+/// The links in the footer
+const FOOTER_LINKS: [(&str, &str); 1] = [("Original MaterialCraft source", "ui.help.originalSource")];
 
 /// Home as a tool window over the start screen: it leaves the app usable behind it, and closes on every action it runs
 pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
@@ -27,12 +26,10 @@ pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
     let cards: Vec<craft_ui::shell::Template> = crate::template_card::cards().iter().map(crate::template_card::template).collect();
 
     // Home shares Help commands with the menu and automation
-    // The rail puts Learn first and Community in the footer without headings
-    let [(_, learn), (_, community)] = LINKS;
     let link_rows = |rows: &[(&'static str, &'static str)]| -> Vec<StartLink> {
         rows.iter().map(|&(label, id)| StartLink::command(tr(label), None, CommandRef::new(id))).collect()
     };
-    let (links, footer_links) = (link_rows(learn), link_rows(community));
+    let (links, footer_links) = (link_rows(&LINKS), link_rows(&FOOTER_LINKS));
 
     // The browser cannot reopen recent packages by path
     #[cfg(not(target_arch = "wasm32"))]

@@ -120,7 +120,7 @@ pub fn uses_builtin_font(node: &materialcraft_core::Node) -> bool {
 
 pub(super) fn definition() -> NodeDefinition {
     node("text", "Text", ATOMIC)
-        .desc("Draws text with the selected package font or the MaterialCraft-only built-in stroke font. \\n starts a new line.")
+        .desc("Draws text with the selected package font or the built-in stroke font only Aha Kiln has. \\n starts a new line.")
         .atomic()
         .generator()
         .any_in("background", "Background")

@@ -93,7 +93,7 @@ fn parse_args(argv: &[std::ffi::OsString]) -> Result<Option<Args>, String> {
         }
     }
     if launch_profile::current().is_nightly() && args.control.is_some() {
-        return Err("MaterialCraft Nightly does not open the automation control server".into());
+        return Err("Aha Kiln Nightly does not open the automation control server".into());
     }
     Ok(Some(args))
 }
@@ -278,7 +278,7 @@ fn agents(ctx: &egui::Context, dir: Option<std::path::PathBuf>, control: Option<
     let save_dir = dir.clone();
     let save: materialcraft_ui_egui::agents::SaveFn = Box::new(move |settings| match &save_dir {
         Some(dir) => write_settings(dir, settings),
-        None => Err("MaterialCraft has no settings folder, so the agent settings can't be saved".into()),
+        None => Err("Aha Kiln has no settings folder, so the agent settings can't be saved".into()),
     });
     let agents = materialcraft_ui_egui::agents::Agents::new(dir, version(), switch, settings, save);
     match control {
@@ -415,7 +415,7 @@ fn main() {
             }
             if previous_nightly_unclean || session_health_warning {
                 let message = if previous_nightly_unclean {
-                    "The previous Aha Kiln Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent."
+                    "The previous Aha Kiln Nightly session did not finish normally. No diagnostics have been sent."
                 } else {
                     "Aha Kiln Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
                 };

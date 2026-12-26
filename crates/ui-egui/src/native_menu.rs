@@ -56,13 +56,12 @@ pub(crate) fn layout(app: &MaterialCraftApp, ctx: &egui::Context) -> Layout {
             MenuRole::Edit => menu.children.extend([language(), brightness(app)]),
             MenuRole::Help => {
                 // Keep each command's effective shortcut and enabled state when moving it next to About.
-                for (id, label) in [("ui.help.checkForUpdates", "Check for Updates…"), ("ui.help.discord", "Join the ArtCraft Discord…")] {
-                    if let Some(at) = menu.children.iter().position(|n| matches!(n, Node::Item(item) if item.command.id == id))
-                        && let Node::Item(mut item) = menu.children.remove(at)
-                    {
-                        item.label = tr(label).into();
-                        links.push(Node::Item(item.english(label)));
-                    }
+                let (id, label) = ("ui.help.checkForUpdates", "Check for Updates…");
+                if let Some(at) = menu.children.iter().position(|n| matches!(n, Node::Item(item) if item.command.id == id))
+                    && let Node::Item(mut item) = menu.children.remove(at)
+                {
+                    item.label = tr(label).into();
+                    links.push(Node::Item(item.english(label)));
                 }
             }
             _ => {}
@@ -166,7 +165,7 @@ mod tests {
                 assert!(file.find(&CommandRef::new(id)).is_some(), "{id}");
             }
             assert_eq!(file.items().iter().any(|item| item.command.id == "ui.openRecent"), recent.is_some());
-            for id in ["ui.about", "ui.help.checkForUpdates", "ui.help.discord", "ui.preferences", "window.quit"] {
+            for id in ["ui.about", "ui.help.checkForUpdates", "ui.preferences", "window.quit"] {
                 assert!(application.children.iter().any(|n| matches!(n, Node::Item(item) if item.command.id == id)), "{id}");
                 assert_eq!(bar.items().iter().filter(|item| item.command.id == id).count(), 1, "{id}");
             }

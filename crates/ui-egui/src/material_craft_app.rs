@@ -315,7 +315,7 @@ impl MaterialCraftApp {
     /// The Host's services every app shares: the app's identity and icon (the update dialogs show both) and the
     /// translation catalog in the current language.
     fn host_builder() -> craft_host::HostBuilder {
-        craft_host::Host::builder(craft_host::AppInfo { id: "materialcraft", name: "MaterialCraft", version: materialcraft_engine::VERSION })
+        craft_host::Host::builder(craft_host::AppInfo { id: "materialcraft", name: "Aha Kiln", version: materialcraft_engine::VERSION })
             .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.materialcraft.png"))
             .i18n(i18n::host_i18n())
             .lang(i18n::lang())
@@ -1079,6 +1079,10 @@ impl MaterialCraftApp {
             let tone = if toast.error { craft_theme::variant::Tone::Bad } else { craft_theme::variant::Tone::Neutral };
             self.notices.post(ctx, &craft_ui::notices::PostedNotice::new(toast.text).tone(tone), &[]);
         }
+
+        // A tab has no close request to hold: the browser itself asks while a package has unsaved changes
+        #[cfg(target_arch = "wasm32")]
+        craft_quit::web::hold_leave(crate::unsaved::needs_confirmation(&self.session));
 
         // The close guard in embed::logic allows the confirmed quit
         if self.quit_confirmed && !ctx.input(|input| input.viewport().close_requested()) {

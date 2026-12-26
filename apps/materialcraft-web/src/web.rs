@@ -16,6 +16,11 @@ const LIBRARY_URL: &str = "sbs";
 const LIBRARY_DOWNLOAD_TIMEOUT_MS: i32 = 120_000;
 
 pub fn start() {
+    if !crate::aha_handoff::accepts_page() {
+        crate::aha_handoff::started(false);
+        return;
+    }
+
     eframe::WebLogger::init(log::LevelFilter::Info).ok();
     capture_app_shortcuts();
     wasm_bindgen_futures::spawn_local(async {
@@ -28,11 +33,12 @@ pub fn start() {
             Some(canvas) => run(canvas).await,
             None => Err(format!("the page has no <canvas id=\"{CANVAS_ID}\">")),
         };
+        crate::aha_handoff::started(result.is_ok());
         if let Some(el) = document.get_element_by_id(LOADING_ID) {
             match result {
                 Ok(()) => el.remove(),
                 Err(e) => {
-                    log::error!("MaterialCraft failed to start: {e}");
+                    log::error!("Aha Kiln failed to start: {e}");
                     el.set_text_content(Some(&format!(
                         "Aha Kiln failed to start: {e}. It needs a browser with WebGPU (current Chrome, Edge or Safari) or at least WebGL2."
                     )));
@@ -56,7 +62,14 @@ async fn run(canvas: web_sys::HtmlCanvasElement) -> Result<(), String> {
         create.instance_descriptor.backends = eframe::wgpu::Backends::GL;
     }
     eframe::WebRunner::new()
-        .start(canvas, options, Box::new(|cc| Ok(Box::new(MaterialCraftApp::new(cc, session, materialcraft_ui_egui::StartOptions::browser())))))
+        .start(
+            canvas,
+            options,
+            Box::new(|cc| {
+                crate::aha_handoff::install(&cc.egui_ctx);
+                Ok(Box::new(MaterialCraftApp::new(cc, session, materialcraft_ui_egui::StartOptions::browser())))
+            }),
+        )
         .await
         .map_err(|e| e.as_string().unwrap_or_else(|| format!("{e:?}")))
 }

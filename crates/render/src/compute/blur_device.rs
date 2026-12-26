@@ -55,7 +55,7 @@ impl BlurDevice {
         let timestamps = std::env::var_os("MATERIALCRAFT_COMPUTE_TIMESTAMPS").is_some_and(|value| value == "1");
         let optional_features = if timestamps { wgpu::Features::TIMESTAMP_QUERY } else { wgpu::Features::empty() };
         let opened =
-            craft_gpu_device::open(&instance, None, &Preference::Auto, &Request { label: Some("MaterialCraft blur"), optional_features, ..Default::default() })
+            craft_gpu_device::open(&instance, None, &Preference::Auto, &Request { label: Some("Aha Kiln blur"), optional_features, ..Default::default() })
                 .map_err(|e| if matches!(e, craft_gpu_device::OpenError::NoDevice(_)) { SetupFailure::Retry } else { SetupFailure::Unavailable })?;
         Self::from_opened(opened, force)
     }
@@ -90,7 +90,7 @@ impl BlurDevice {
         let bound_base = limits.max_storage_buffers_per_shader_stage >= 5;
         let base = if bound_base { BOUND_BASE } else { COPIED_BASE };
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("MaterialCraft blur"),
+            label: Some("Aha Kiln blur"),
             source: wgpu::ShaderSource::Wgsl(
                 [include_str!("blur.wgsl"), base, include_str!("normalized_address.wgsl"), include_str!("normalized.wgsl")].concat().into(),
             ),
@@ -116,7 +116,7 @@ impl BlurDevice {
             immediate_size: 0,
         });
         let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("MaterialCraft blur"),
+            label: Some("Aha Kiln blur"),
             layout: Some(&pipeline_layout),
             module: &module,
             entry_point: Some("blur"),

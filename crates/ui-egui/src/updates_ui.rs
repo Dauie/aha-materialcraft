@@ -11,6 +11,8 @@ use crate::MaterialCraftApp;
 pub(crate) struct Runtime {
     /// `None` in a Nightly build, whose updates belong to ArtCraft Launcher.
     updater: Option<Updater>,
+    /// Whether a source of releases was given. The app as shipped has none: updates come with the Aha Store.
+    asks: bool,
     /// The desktop app turns the check at start on; tests and scripted runs leave it off
     startup_check: bool,
     check_requested: bool,
@@ -23,7 +25,7 @@ impl Default for Runtime {
     fn default() -> Self {
         let updater = crate::os_window::stable_services_for(crate::os_window::identity())
             .then(|| Updater::new(&crate::UPDATE_APP, materialcraft_engine::VERSION).with_translator(translate));
-        Self { updater, startup_check: false, check_requested: false, repaint: None, held_check: None }
+        Self { updater, asks: false, startup_check: false, check_requested: false, repaint: None, held_check: None }
     }
 }
 
@@ -50,6 +52,12 @@ pub(crate) fn check(app: &mut MaterialCraftApp) {
         app.toast(crate::i18n::tr("Updates are managed by ArtCraft Launcher"), false);
         return;
     }
+
+    if !app.updates_rt.asks {
+        app.toast(crate::i18n::tr("Updates come with the Aha Store."), false);
+        return;
+    }
+
     app.updates_rt.check_requested = true;
     if let Some(ctx) = &app.updates_rt.repaint {
         ctx.request_repaint();
@@ -59,6 +67,10 @@ pub(crate) fn check(app: &mut MaterialCraftApp) {
 pub(crate) fn tick(app: &mut MaterialCraftApp, ctx: &egui::Context) {
     let rt = &mut app.updates_rt;
     rt.repaint = Some(ctx.clone());
+    if !rt.asks {
+        return;
+    }
+
     let Some(updater) = rt.updater.as_mut() else { return };
     if std::mem::take(&mut rt.check_requested) {
         updater.check_now();
@@ -150,7 +162,7 @@ pub(crate) fn scripted_status(app: &mut MaterialCraftApp, status: &str, version:
         let release = craft_update::Release {
             tag: format!("v{version}"),
             version: craft_update::parse_version(version),
-            name: format!("MaterialCraft {version}"),
+            name: format!("Aha Kiln {version}"),
             html_url: format!("https://github.com/storytold/materialcraft/releases/tag/v{version}"),
             ..Default::default()
         };
@@ -185,6 +197,7 @@ pub(crate) fn scripted_status(app: &mut MaterialCraftApp, status: &str, version:
             updater.offer(release);
         }
         app.updates_rt.updater = Some(updater);
+        app.updates_rt.asks = true;
         app.updates_rt.check_requested = true;
         if let Some(ctx) = &app.updates_rt.repaint {
             ctx.request_repaint();
