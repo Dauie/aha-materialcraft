@@ -95,6 +95,32 @@ fn the_space_bar_may_open_a_search_but_not_in_a_field() {
     assert_eq!(steps(Place::Keys), 3, "the space, `ab` with the next one, `c`");
 }
 
+/// A checkbox cell takes the key and leaves the text only because it sees both at once.
+#[test]
+fn the_space_bar_and_its_text_share_a_frame() {
+    for modifiers in [Modifiers::NONE, Modifiers::SHIFT] {
+        let (down, up) = (key(Key::Space, true, modifiers), key(Key::Space, false, modifiers));
+        for space in [[text(" "), down.clone()], [down.clone(), text(" ")]] {
+            let text_first = matches!(space[0], Event::Text(_));
+            let space = [vec![Event::ModifiersChanged(modifiers)], space.to_vec(), vec![up.clone(), Event::ModifiersChanged(Modifiers::NONE)]].concat();
+            // Between letters, after Enter, and pressed twice.
+            let around = |keys: &str| typed(keys, text_first).concat();
+            let all = [around("a"), space.clone(), around("b\n"), space.clone(), space].concat();
+            for place in [Place::Cells, Place::Keys, Place::Entry, Place::Field] {
+                let count = |f: &[Event]| {
+                    let keys = f.iter().filter(|e| matches!(e, Event::Key { key: Key::Space, pressed: true, .. })).count();
+                    (keys, f.iter().filter(|e| **e == text(" ")).count())
+                };
+                for frame in frames(&all, place) {
+                    let (keys, texts) = count(&frame);
+                    assert_eq!(keys, texts, "{place:?}, {modifiers:?}, text first: {text_first}, {frame:?}");
+                    assert!(place != Place::Cells || keys < 2, "each press alone on a grid");
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn a_held_key_does_not_run_on() {
     for k in [Key::Backspace, Key::ArrowDown, Key::Tab] {
