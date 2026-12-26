@@ -128,7 +128,7 @@ fn a_held_key_does_not_run_on() {
     }
     let arrows = vec![key(Key::ArrowDown, true, Modifiers::NONE); 3];
     assert_eq!(frames(&arrows, Place::Entry).len(), 3, "the first one closes the cell");
-    let held = [text("x"), key(Key::X, true, Modifiers::NONE)].repeat(9);
+    let held = vec![[text("x"), key(Key::X, true, Modifiers::NONE)]; 9].concat();
     assert_eq!(frames(&held, Place::Cells).len(), 1);
     assert_eq!(frames(&typed("xx", true).concat(), Place::Cells).len(), 2, "pressed twice");
     assert_eq!(frames(&typed("<<", true).concat(), Place::Field).len(), 2, "pressed twice");
@@ -192,7 +192,7 @@ enum Kind {
     Plain,
     /// The key is taken out of the frame before the field is drawn.
     TakenBefore,
-    /// The key is taken out of the frame after the field was drawn.
+    /// Tab is taken out of the frame after the field was drawn; Enter ends the field, as egui does it.
     TakenAfter,
 }
 
@@ -245,7 +245,8 @@ impl Form {
             if self.kind == Kind::TakenAfter && !taken {
                 take(ui);
             }
-            if self.kind == Kind::Plain && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+            // egui ends the field at Enter itself.
+            if self.kind != Kind::TakenBefore && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
                 self.open = (i < 2).then_some((i + 1, self.opens_after));
             }
         }
