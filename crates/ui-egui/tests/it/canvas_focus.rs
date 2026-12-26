@@ -163,6 +163,35 @@ fn tab_with_the_pointer_over_the_canvas_opens_the_search() {
     assert!(graph_focused(&harness), "closing it gives the keyboard back");
 }
 
+/// Tab, a search and Enter typed within one slow frame add the same node as typed slowly.
+#[test]
+fn a_node_searched_in_one_frame_is_added_as_typed_slowly() {
+    use egui::{Event, Modifiers};
+    let added = |at_once: bool| {
+        let mut harness = harness(materialcraft_engine::new_session());
+        harness.state_mut().ui.prefs.tab_opens_node_search = true;
+        let pos = harness.state().graph.view.center();
+        harness.hover_at(pos);
+        harness.run_steps(2);
+        assert!(graph_focused(&harness));
+        let nodes = |harness: &Harness<'static, MaterialCraftApp>| harness.state().session.graph().unwrap().nodes.len();
+        let before = nodes(&harness);
+        let press = |key| [true, false].map(|pressed| Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE }).to_vec();
+        let strokes = [vec![press(Key::Tab)], "blur".chars().map(|c| vec![Event::Text(c.into())]).collect(), vec![press(Key::Enter)]].concat();
+        for stroke in strokes {
+            harness.input_mut().events.extend(stroke);
+            if !at_once {
+                harness.run_steps(4);
+            }
+        }
+        harness.run_steps(30);
+        assert!(!search_open(&harness), "Enter closes the search");
+        nodes(&harness) - before
+    };
+    assert_eq!(added(false), 1);
+    assert_eq!(added(true), 1);
+}
+
 /// A letter typed in the canvas's context menu filters it, and Enter adds the node it picks (main's trial).
 #[test]
 fn enter_in_the_canvas_menu_adds_the_node_its_letter_filters() {

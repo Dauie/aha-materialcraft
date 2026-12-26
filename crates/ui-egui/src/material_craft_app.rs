@@ -64,6 +64,8 @@ pub struct MaterialCraftApp {
     /// and clicks it makes may not reach files outside the agent folders either
     #[doc(hidden)]
     pub agent_input: bool,
+    /// Keys of a slow frame that wait for the next one
+    keystrokes: crate::keystrokes::Keystrokes,
     /// The session the window holds while an agent's file tool runs on its own one
     /// ([`crate::control::handle_agent`]), kept for the next such request
     #[cfg(not(target_arch = "wasm32"))]
@@ -345,6 +347,7 @@ impl MaterialCraftApp {
             agents: None,
             agent_request: false,
             agent_input: false,
+            keystrokes: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             agent_spare: None,
             toasts: Vec::new(),
@@ -937,6 +940,7 @@ impl eframe::App for MaterialCraftApp {
             return;
         }
 
+        self.keystrokes.hand_over(ctx, raw, crate::keystrokes::Place::of(ctx));
         crate::preferences::record(self, ctx, raw);
         crate::graph::toolbar::variables_shortcut(self, ctx, raw);
         crate::explorer::route_row_keys(self, ctx, raw);

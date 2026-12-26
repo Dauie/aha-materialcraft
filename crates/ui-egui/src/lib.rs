@@ -39,6 +39,7 @@ mod help_links;
 mod history;
 mod home_screen;
 pub mod i18n;
+pub mod keystrokes;
 pub mod levels_editor;
 pub mod library;
 #[cfg(test)]
