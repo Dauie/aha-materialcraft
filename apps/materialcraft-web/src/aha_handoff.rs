@@ -3,6 +3,7 @@
 //! A Store page covers the editor with a startup panel until then. On a page without that panel
 //! nothing here has any effect.
 
+use eframe::egui;
 use std::cell::Cell;
 use std::sync::Arc;
 
