@@ -247,7 +247,7 @@ fn base_parameters(app: &mut MaterialCraftApp, ui: &mut Ui, target: GraphTarget,
     });
 }
 
-/// Preview images of the graph's input nodes: a bitmap resource, or (desktop) an image file such as a mesh map baked in TextureCraft
+/// Preview images of the graph's input nodes: a bitmap resource, or (desktop) an image file such as a mesh map baked in Aha Weave
 fn input_previews(app: &mut MaterialCraftApp, ui: &mut Ui, target: GraphTarget, graph: &Snapshot) {
     if graph.images.is_empty() {
         return;
@@ -276,7 +276,7 @@ pub(super) fn input_preview(app: &mut MaterialCraftApp, ui: &mut Ui, target: Gra
                 }
             }
             #[cfg(not(target_arch = "wasm32"))]
-            if IconButton::new(IconId::new("folder_open")).label(tr("Pick an image file (a mesh map baked in TextureCraft)")).show(ui).clicked() {
+            if IconButton::new(IconId::new("folder_open")).label(tr("Pick an image file (a mesh map baked in Aha Weave)")).show(ui).clicked() {
                 let request = craft_host::PickRequest::open("import").filter("Images", materialcraft_engine::formats::IMAGE_EXTENSIONS);
                 let then = crate::native_dialogs::Then::BindInput(json!({"identifier": id}), crate::native_dialogs::GraphRef::active(app));
                 crate::native_dialogs::ask(app, request, then);

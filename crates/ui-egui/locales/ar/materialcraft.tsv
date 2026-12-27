@@ -455,7 +455,7 @@
 	Perspective	منظوري
 	Phong tessellation	تقسيم فونغ
 	Phong tessellation factor	معامل تقسيم فونغ
-	Pick an image file (a mesh map baked in TextureCraft)	اختر ملف صورة (خريطة مجسم مخبوزة في TextureCraft)
+	Pick an image file (a mesh map baked in Aha Weave)	اختر ملف صورة (خريطة مجسم مخبوزة في Aha Weave)
 	Pink	وردي
 	Pixels	البكسلات
 	placeholder node(s) stand in for nodes Aha Kiln doesn't have yet (see the warnings above)	عقدة (عقد) بديلة تحل محل عقد لا يملكها Aha Kiln بعد (انظر التحذيرات أعلاه)
@@ -580,8 +580,8 @@
 	Selected max	الحد الأقصى المحدد
 	Selected pixels	البكسلات المحددة
 	Selected range	النطاق المحدد
-	Send to TextureCraft	إرسال إلى TextureCraft
-	Sent to TextureCraft: find it on the shelf under My smart materials	أُرسل إلى TextureCraft: ستجده على الرف ضمن موادي الذكية
+	Send to Aha Weave	إرسال إلى Aha Weave
+	Sent to Aha Weave: find it on the shelf under My smart materials	أُرسل إلى Aha Weave: ستجده على الرف ضمن موادي الذكية
 	Set function...	تعيين دالة...
 	Shader	المظلِّل
 	Shadows	الظلال

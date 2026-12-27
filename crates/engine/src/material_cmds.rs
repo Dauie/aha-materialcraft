@@ -19,7 +19,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         ),
         cmd!(
             "file.sendToTextureCraft",
-            "Send to TextureCraft",
+            "Send to Aha Weave",
             ["File"],
             None,
             "{graph?} exports the graph as a portable material into TextureCraft's library folder (Documents/TextureCraft/library), where its shelf lists it",
@@ -105,7 +105,7 @@ fn send_to_texturecraft(s: &mut Session, p: &J) -> Result<J> {
     let path = dir.join(format!("{}.{MATERIAL_EXT}", materialcraft_formats::safe_file_name(&s.pkg.graph(gi)?.name)));
     materialcraft_formats::write_atomic(&path, &bytes)?;
     let path = path.display().to_string();
-    s.log(format!("Sent to TextureCraft: {path}"));
+    s.log(format!("Sent to Aha Weave: {path}"));
     Ok(json!({"path": path}))
 }
 

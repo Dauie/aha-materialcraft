@@ -741,7 +741,7 @@ page also sets the folders and what happens while MaterialCraft is closed. In th
   `material_export`) take forward-slash paths relative to those folders, as without a window.
   `package_save` without a path saves the package's own file only when it is in the save folder.
 - The window itself refuses host paths in `command_run` (the same rules as headless), File › Save,
-  Save all and Send to TextureCraft through `ui_menu_invoke`, and `ui.set` of `recent`, `export` and
+  Save all and Send to Aha Weave through `ui_menu_invoke`, and `ui.set` of `recent`, `export` and
   `exportDraft` (they name files). The clicks and shortcuts an agent's `ui_input` makes are held to
   the same rules through the frame that runs its last event (File › Save by Ctrl+S, Open Recent, the
   Export window's Export). A file dialog an agent's click opens is the person's: what they pick is

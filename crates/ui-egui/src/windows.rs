@@ -263,7 +263,7 @@ pub fn file_action(app: &mut MaterialCraftApp, id: &str) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
         "file.sendToTextureCraft" => {
             if app.run("file.sendToTextureCraft", json!({})).is_some() {
-                app.toast(tr("Sent to TextureCraft: find it on the shelf under My smart materials"), false);
+                app.toast(tr("Sent to Aha Weave: find it on the shelf under My smart materials"), false);
             }
         }
         #[cfg(target_arch = "wasm32")]
