@@ -972,6 +972,8 @@ impl eframe::App for MaterialCraftApp {
 
         self.step(ctx);
         craft_ui::shell::embed::logic(ctx, || crate::unsaved::close_requested(self));
+        #[cfg(target_arch = "wasm32")]
+        self.publish_leave_guard();
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
@@ -988,11 +990,20 @@ impl eframe::App for MaterialCraftApp {
             craft_ui::shell::WindowDialogs::of(ui.ctx(), &craft_ui::runtime::env::WindowKey::main()).with(|dialogs| panels.pump_with(dialogs, Some(&*frame)));
         }
         #[cfg(target_arch = "wasm32")]
-        let _ = frame;
+        {
+            let _ = frame;
+            self.publish_leave_guard();
+        }
     }
 }
 
 impl MaterialCraftApp {
+    /// The browser can leave after visible UI work, or after a hidden tab's logic pass.
+    #[cfg(target_arch = "wasm32")]
+    fn publish_leave_guard(&self) {
+        craft_quit::web::hold_leave(crate::unsaved::needs_confirmation(&self.session) || crate::native_dialogs::downloads_pending(self));
+    }
+
     /// Per-frame logic before drawing, once per frame (eframe's `logic`, never a second pass): the control channel,
     /// picks and jobs, cooking, autosave, the fired commands, the clipboard and the notices.
     pub fn step(&mut self, ctx: &egui::Context) {
@@ -1083,10 +1094,6 @@ impl MaterialCraftApp {
             let tone = if toast.error { craft_theme::variant::Tone::Bad } else { craft_theme::variant::Tone::Neutral };
             self.notices.post(ctx, &craft_ui::notices::PostedNotice::new(toast.text).tone(tone), &[]);
         }
-
-        // A tab has no close request to hold: the browser asks while edits or downloads are at risk.
-        #[cfg(target_arch = "wasm32")]
-        craft_quit::web::hold_leave(crate::unsaved::needs_confirmation(&self.session) || crate::native_dialogs::downloads_pending(self));
 
         // The close guard in embed::logic allows the confirmed quit
         if self.quit_confirmed && !ctx.input(|input| input.viewport().close_requested()) {
