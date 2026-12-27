@@ -147,13 +147,14 @@ async fn step(progress: f32, status: &str) {
 /// The app's shortcuts (Ctrl+S, Ctrl+O, Ctrl+D, F5…) would also trigger the browser's own
 /// actions; take them first. Copy, cut and paste stay with the browser, which turns them into
 /// the clipboard events egui reads. Shortcuts the browser reserves (Ctrl+N, Ctrl+T, Ctrl+W)
-/// never reach the page.
+/// never reach the page. The space bar is not taken here: without its default action a text field
+/// gets no space, and egui already takes it while no field has the keyboard.
 fn capture_app_shortcuts() {
     let Some(window) = web_sys::window() else { return };
     let on_key = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(|e: web_sys::KeyboardEvent| {
         let ctrl = e.ctrl_key() || e.meta_key();
         let k = e.key().to_ascii_lowercase();
-        let taken = (ctrl && ["s", "o", "d", "a", "z", "y", "e"].contains(&k.as_str())) || k == "f5" || (k == " " && !ctrl);
+        let taken = (ctrl && ["s", "o", "d", "a", "z", "y", "e"].contains(&k.as_str())) || k == "f5";
         if taken {
             e.prevent_default();
         }
