@@ -1084,9 +1084,9 @@ impl MaterialCraftApp {
             self.notices.post(ctx, &craft_ui::notices::PostedNotice::new(toast.text).tone(tone), &[]);
         }
 
-        // A tab has no close request to hold: the browser itself asks while a package has unsaved changes
+        // A tab has no close request to hold: the browser asks while edits or downloads are at risk.
         #[cfg(target_arch = "wasm32")]
-        craft_quit::web::hold_leave(crate::unsaved::needs_confirmation(&self.session));
+        craft_quit::web::hold_leave(crate::unsaved::needs_confirmation(&self.session) || crate::native_dialogs::downloads_pending(self));
 
         // The close guard in embed::logic allows the confirmed quit
         if self.quit_confirmed && !ctx.input(|input| input.viewport().close_requested()) {

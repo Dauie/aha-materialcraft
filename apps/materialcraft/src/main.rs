@@ -454,6 +454,11 @@ mod tests {
             let desktop = window_icon(false, Some(bundled), nightly).unwrap();
 
             assert!(bundle.is_empty(), "eframe must leave the bundle icon in place");
+            // The stable Aha mark has its own transparent margin. Only the Mac standalone launch adds an inset.
+            let source = craft::image_codecs::decode(if nightly { ICON_NIGHTLY_PNG } else { ICON_PNG }).unwrap();
+            assert_eq!((desktop.width, desktop.height), (source.width(), source.height()));
+            assert!(desktop.rgba == source.to_rgba8(), "desktop must use its exact source icon without another inset");
+            assert_eq!((dock.width, dock.height), (desktop.width, desktop.height));
             let opaque_span = |icon: &egui::IconData| {
                 let middle = icon.rgba.chunks_exact(icon.width as usize * 4).nth(icon.height as usize / 2).unwrap();
                 let mut pixels = middle.as_chunks::<4>().0.iter();
@@ -462,8 +467,11 @@ mod tests {
                 assert_eq!(left, right, "the icon stays centred");
                 icon.width as usize - left - right
             };
-            assert!(opaque_span(&dock) < dock.width as usize);
-            assert_eq!(opaque_span(&desktop), desktop.width as usize);
+            let desktop_span = opaque_span(&desktop);
+            if nightly {
+                assert_eq!(desktop_span, desktop.width as usize);
+            }
+            assert!(opaque_span(&dock) < desktop_span, "Mac standalone must add a margin to the source icon");
         }
     }
 

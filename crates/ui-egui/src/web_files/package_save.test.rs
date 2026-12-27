@@ -63,6 +63,23 @@ fn choose_save(mut app: MaterialCraftApp, action: Guarded) -> Shell {
 }
 
 #[test]
+fn a_clean_package_has_work_at_risk_until_save_as_answers() {
+    let (mut app, files) = app();
+    app.session.modified = false;
+    assert!(!unsaved::needs_confirmation(&app.session));
+    assert!(!crate::native_dialogs::downloads_pending(&app));
+
+    PackageSave::request(&mut app, false);
+    PackageSave::finish(&mut app, true);
+    assert!(!unsaved::needs_confirmation(&app.session), "the project itself was already clean");
+    assert!(crate::native_dialogs::downloads_pending(&app));
+
+    answer(&mut app, &files, Picked::Cancelled);
+    assert!(!crate::native_dialogs::downloads_pending(&app));
+    assert!(!unsaved::needs_confirmation(&app.session));
+}
+
+#[test]
 fn browser_save_before_close_waits_for_download() {
     for close_all in [false, true] {
         let (app, files) = app();

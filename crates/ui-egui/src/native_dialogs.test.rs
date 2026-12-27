@@ -569,11 +569,13 @@ fn a_batch_of_downloads_is_asked_one_after_another() {
     }
 
     assert_eq!(files.requests().len(), 1, "one download is open at a time");
+    assert!(downloads_pending(&app));
 
     for asked in 2..=3 {
         assert!(files.answer(Picked::Downloaded("done".into())).is_some());
         poll(&mut app);
         assert_eq!(files.requests().len(), asked, "the next download is asked once the open one is answered");
+        assert!(downloads_pending(&app), "closing must warn until the last download answers");
     }
 
     let names: Vec<_> = files.requests().into_iter().filter_map(|request| request.file_name).collect();
@@ -584,6 +586,7 @@ fn a_batch_of_downloads_is_asked_one_after_another() {
 
     assert!(app.downloads.is_empty());
     assert!(!pending(&app));
+    assert!(!downloads_pending(&app));
 }
 
 #[test]

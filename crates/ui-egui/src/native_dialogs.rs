@@ -103,6 +103,12 @@ pub(crate) fn pending(app: &MaterialCraftApp) -> bool {
     !app.picks.is_empty()
 }
 
+/// Whether leaving the browser would abandon a package save or an export download.
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn downloads_pending(app: &MaterialCraftApp) -> bool {
+    !app.downloads.is_empty() || app.picks.values().any(|then| matches!(then, Then::Download | Then::DownloadPackage { .. }))
+}
+
 /// Asks the host for a file, then does `then` with the answer. While another pick waits, the request is dropped: the
 /// host cannot bring an open picker forward.
 pub(crate) fn ask(app: &mut MaterialCraftApp, request: PickRequest, then: Then) {
