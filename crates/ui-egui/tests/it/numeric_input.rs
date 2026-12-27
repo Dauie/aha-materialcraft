@@ -82,6 +82,34 @@ fn graph_name_typed_across_frames_commits_on_focus_loss() {
 }
 
 #[test]
+fn native_end_then_tab_or_return_commits_the_graph_identifier() {
+    for commit in [Key::Tab, Key::Enter] {
+        let (mut h, _) = harness(false);
+        h.state_mut().run("graph.select", json!({"ids": []})).unwrap();
+        h.run_steps(3);
+        let identifier = || By::new().role(egui::Role::TextInput).label("Identifier");
+        h.get(identifier()).click();
+        h.step();
+        h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+        h.step();
+        type_text(&mut h, "Graph");
+        assert_eq!(h.get(identifier()).value().as_deref(), Some("Graph"));
+
+        // Put the caret at the start first, so dropping End would prepend the suffix.
+        h.key_press(Key::Home);
+        h.step();
+        h.key_press(Key::End);
+        h.step();
+        h.event(Event::Text("_end".into()));
+        h.step();
+        assert_eq!(h.get(identifier()).value().as_deref(), Some("Graph_end"), "End moved the caret before the next text frame");
+        h.key_press(commit);
+        h.step();
+        assert_eq!(h.state().session.graph().unwrap().name, "Graph_end", "{commit:?} commits without a blank frame");
+    }
+}
+
+#[test]
 fn offset_x_commits_on_enter_and_focus_loss_with_undo() {
     let separator = decimal_separator();
 
