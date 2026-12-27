@@ -160,9 +160,7 @@ impl PackageSave {
         // Refreshing dependencies during a download does not edit this document
         let mut now = app.session.pkg.clone();
         now.dependencies.clone_from(&saved.dependencies);
-        if now == *saved {
-            app.session.modified = false;
-        }
+        app.session.file_written(now == *saved);
     }
 }
 

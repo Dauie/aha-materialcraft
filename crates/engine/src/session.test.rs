@@ -518,6 +518,28 @@ fn the_saved_package_is_the_one_before_the_unsaved_edits() {
     assert_eq!(intensity(s.saved_package().unwrap()), intensity(&s.pkg), "after a save the open package is the saved one");
 }
 
+/// Undoing past a save leaves the file behind: the document is modified until it is redone or saved again.
+#[test]
+fn an_undo_past_a_save_is_an_unsaved_change() {
+    let mut s = crate::new_session();
+    let add = |s: &mut Session| crate::execute(s, "graph.node.add", &serde_json::json!({"def": "blur"})).unwrap();
+    add(&mut s);
+    s.file_written(true);
+    add(&mut s);
+    assert!(s.modified);
+    s.file_written(true);
+    assert!(!s.modified);
+
+    s.undo().unwrap();
+    assert!(s.modified, "the file still holds the second node");
+    s.redo().unwrap();
+    assert!(!s.modified, "the file's own state is back");
+
+    s.undo().unwrap();
+    s.file_written(false);
+    assert!(s.modified, "the file holds another state than the open one");
+}
+
 /// A cancelled drag takes back everything it did (review on #347): dragging the seed clears the seed function, which
 /// setting the old number back cannot restore.
 #[test]

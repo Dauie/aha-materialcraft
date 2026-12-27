@@ -52,6 +52,14 @@ impl DocumentHistory {
         self.redo.iter().rev().chain(self.undo.iter().rev()).find(|snapshot| !snapshot.modified).map(|snapshot| &snapshot.pkg)
     }
 
+    /// The file was written again: no state recorded before is the one in the file any more, so going back to one is
+    /// an unsaved change.
+    pub(crate) fn file_written(&mut self) {
+        for snapshot in self.undo.iter_mut().chain(&mut self.redo) {
+            snapshot.modified = true;
+        }
+    }
+
     pub(crate) fn labels(&self) -> Vec<String> {
         self.undo.iter().map(|snapshot| snapshot.label.clone()).collect()
     }

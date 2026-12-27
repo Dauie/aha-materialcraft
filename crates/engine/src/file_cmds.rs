@@ -525,7 +525,7 @@ pub(crate) fn save_to_path(s: &mut Session, path: &str) -> Result<J> {
     let reply = save_result(s, &path, bytes);
     s.path = Some(path.clone());
     s.refresh_saved_links(&path, dependency_paths);
-    s.modified = false;
+    s.file_written(true);
 
     Ok(reply)
 }

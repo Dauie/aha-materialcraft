@@ -170,6 +170,13 @@ impl Session {
         if self.modified { self.history.unmodified() } else { Some(&self.pkg) }
     }
 
+    /// The document's file was written. `current` tells whether it holds the open package as it is now, not an earlier
+    /// state of it.
+    pub fn file_written(&mut self, current: bool) {
+        self.history.file_written();
+        self.modified = !current;
+    }
+
     /// Records that the library or the linked sources the entries resolve against were replaced.
     pub(crate) fn library_installed(&mut self) {
         self.library_generation = self.library_generation.wrapping_add(1);
