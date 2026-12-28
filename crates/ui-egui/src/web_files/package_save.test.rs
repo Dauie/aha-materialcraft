@@ -299,6 +299,50 @@ fn browser_save_dialog_buttons_and_escape_complete_or_cancel_the_close() {
     }
 }
 
+fn reopen_and_download(harness: &mut Shell, files: &ScriptedFiles, requests: usize) {
+    let app = harness.state_mut();
+    assert!(app.session.modified);
+    assert!(app.session.path.is_none());
+    assert!(app.ui.windows.package_save.is_none());
+    assert!(!crate::native_dialogs::downloads_pending(app));
+
+    PackageSave::save(app);
+    harness.run();
+    harness.get_by_role_and_label(egui::Role::Button, "Download").click();
+    harness.run();
+    assert_eq!(files.requests().len(), requests, "the reopened Save package dialog must accept");
+    let name = asked_name(files);
+    let app = harness.state_mut();
+    answer(app, files, Picked::Saved { path: name.clone().into(), file_type: None });
+    assert!(zip::ZipArchive::new(std::io::Cursor::new(files.file(Path::new(&name)).unwrap())).is_ok());
+    assert!(!app.session.modified);
+    assert!(app.ui.windows.package_save.is_none());
+}
+
+#[test]
+fn browser_save_dialog_reopens_after_escape() {
+    let (mut app, files) = app();
+    PackageSave::save(&mut app);
+    let mut harness = shell(app);
+    let _ = harness.get_by_role_and_label(egui::Role::Button, "Download");
+    harness.key_press(egui::Key::Escape);
+    harness.run();
+    assert!(files.requests().is_empty());
+    reopen_and_download(&mut harness, &files, 1);
+}
+
+#[test]
+fn browser_save_dialog_reopens_after_the_browser_cancels_the_download() {
+    let (mut app, files) = app();
+    PackageSave::save(&mut app);
+    let mut harness = shell(app);
+    press(&mut harness, "Download");
+    assert_eq!(files.requests().len(), 1);
+    answer(harness.state_mut(), &files, Picked::Cancelled);
+    harness.run();
+    reopen_and_download(&mut harness, &files, 2);
+}
+
 /// Guards a browser save against certifying an edit it did not hold (review on #347): an edit made while the download
 /// waits keeps the package modified, and the held Quit stops instead of losing it.
 #[test]
