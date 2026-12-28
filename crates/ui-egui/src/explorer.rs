@@ -245,6 +245,17 @@ pub(crate) fn route_row_keys(app: &mut MaterialCraftApp, ctx: &egui::Context, ra
     use craft_ui::runtime::focus;
 
     const ROWS: [&str; 3] = ["ui.explorer.openRow", "ui.explorer.renameRow", "ui.explorer.removeRow"];
+    // Record what hand_over delivered, including batches with no key. A quick click is picked
+    // on release, which the press machine reports one pass after the down. The raw hook runs
+    // once per frame, so that pass may be in the next frame; let the list handle its keys.
+    let mut after_pointer = false;
+    if raw.viewport_id == egui::ViewportId::ROOT {
+        let frame = ctx.cumulative_frame_nr_for(raw.viewport_id);
+        after_pointer = app.explorer_pointer_frame.is_some_and(|previous| matches!(frame.checked_sub(previous), Some(0 | 1)));
+        if raw.events.iter().any(|event| matches!(event, egui::Event::PointerButton { .. })) {
+            app.explorer_pointer_frame = Some(frame);
+        }
+    }
     if app.ui.explorer.selected.is_none()
         || !raw.events.iter().any(|event| matches!(event, egui::Event::Key { pressed: true, .. }))
         || !ROWS.iter().any(|id| app.ui.shortcut_overrides.get(id).is_some())
@@ -264,11 +275,10 @@ pub(crate) fn route_row_keys(app: &mut MaterialCraftApp, ctx: &egui::Context, ra
 
     let platform = craft_ui::runtime::windows::os_of(ctx);
 
-    // Scoped bindings handle keys after a click on the newly selected row
-    let mut after_press = false;
+    // A separate release can also finish the pick before a scoped command runs.
     raw.events.retain(|event| {
-        after_press |= matches!(event, egui::Event::PointerButton { pressed: true, .. });
-        if after_press {
+        after_pointer |= matches!(event, egui::Event::PointerButton { .. });
+        if after_pointer {
             return true;
         }
 
@@ -588,6 +598,53 @@ mod tests {
         let graphs = &h.state().session.pkg.graphs;
         assert!(graphs.iter().any(|graph| graph.name == first));
         assert!(!graphs.iter().any(|graph| graph.name == second));
+    }
+
+    #[test]
+    fn a_remove_key_in_the_batch_after_a_click_acts_on_the_clicked_graph() {
+        use egui::{Event, Key, Modifiers, PointerButton};
+
+        for (key, override_key) in [(Key::F10, Some("F10")), (Key::Delete, None)] {
+            let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+            app.run("file.new", json!({"kind": "material", "name": "Second", "template": "empty"})).unwrap();
+            let first = app.session.pkg.graphs[0].name.clone();
+            let second = app.session.pkg.graphs[1].name.clone();
+            let first_target = super::ExplorerTarget::Graph { document: app.session.document_id, index: 0 };
+            if let Some(binding) = override_key {
+                app.ui.shortcut_overrides.insert("ui.explorer.removeRow", vec![binding.into()]);
+                app.apply_prefs();
+            }
+            let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
+                MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).unwrap();
+                cc.egui_ctx.options_mut(|opts| opts.max_passes = 1.try_into().unwrap());
+                app
+            });
+            h.run_steps(4);
+            h.get(row(&first)).click();
+            h.run_steps(8);
+            let pos = h.get(row(&second)).rect().center();
+            h.hover_at(pos);
+            h.run_steps(2);
+            let modifiers = Modifiers::NONE;
+            h.input_mut().events.extend([
+                Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers },
+                Event::PointerButton { pos, button: PointerButton::Primary, pressed: false, modifiers },
+            ]);
+            h.step();
+            assert_eq!(
+                h.state().ui.explorer.selected.as_ref(),
+                Some(&first_target),
+                "{key:?}: the click's deferred release has not selected the row yet"
+            );
+            h.input_mut().events.extend([
+                Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers },
+                Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers },
+            ]);
+            h.run_steps(8);
+            let graphs = &h.state().session.pkg.graphs;
+            assert!(graphs.iter().any(|graph| graph.name == first), "{key:?} must not remove the previous selection");
+            assert!(!graphs.iter().any(|graph| graph.name == second), "{key:?} must remove the clicked graph");
+        }
     }
 
     #[test]
