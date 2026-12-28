@@ -64,6 +64,8 @@ pub struct MaterialCraftApp {
     /// and clicks it makes may not reach files outside the agent folders either
     #[doc(hidden)]
     pub agent_input: bool,
+    /// Keys of a slow frame that wait for the next one
+    keystrokes: crate::keystrokes::Keystrokes,
     /// The session the window holds while an agent's file tool runs on its own one
     /// ([`crate::control::handle_agent`]), kept for the next such request
     #[cfg(not(target_arch = "wasm32"))]
@@ -128,6 +130,7 @@ pub struct MaterialCraftApp {
     pub graph: graph::GraphView,
     pub(crate) navigation_drag: Option<crate::canvas_navigation::Drag>,
     pub(crate) pointer_press: crate::canvas_navigation::Press,
+    pub(crate) explorer_pointer_frame: Option<u64>,
     pub(crate) recorded_button: Option<egui::PointerButton>,
     pub view3d: view3d::View3dState,
     pub view2d: view2d::View2dState,
@@ -315,7 +318,7 @@ impl MaterialCraftApp {
     /// The Host's services every app shares: the app's identity and icon (the update dialogs show both) and the
     /// translation catalog in the current language.
     fn host_builder() -> craft_host::HostBuilder {
-        craft_host::Host::builder(craft_host::AppInfo { id: "materialcraft", name: "MaterialCraft", version: materialcraft_engine::VERSION })
+        craft_host::Host::builder(craft_host::AppInfo { id: "materialcraft", name: "Aha Kiln", version: materialcraft_engine::VERSION })
             .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.materialcraft.png"))
             .i18n(i18n::host_i18n())
             .lang(i18n::lang())
@@ -345,6 +348,7 @@ impl MaterialCraftApp {
             agents: None,
             agent_request: false,
             agent_input: false,
+            keystrokes: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             agent_spare: None,
             toasts: Vec::new(),
@@ -382,6 +386,7 @@ impl MaterialCraftApp {
             graph: graph::GraphView::default(),
             navigation_drag: None,
             pointer_press: Default::default(),
+            explorer_pointer_frame: None,
             recorded_button: None,
             view3d: view3d::View3dState::default(),
             view2d: view2d::View2dState::default(),
@@ -937,6 +942,7 @@ impl eframe::App for MaterialCraftApp {
             return;
         }
 
+        self.keystrokes.hand_over(ctx, raw, crate::keystrokes::Place::of(ctx));
         crate::preferences::record(self, ctx, raw);
         crate::graph::toolbar::variables_shortcut(self, ctx, raw);
         crate::explorer::route_row_keys(self, ctx, raw);
@@ -968,6 +974,8 @@ impl eframe::App for MaterialCraftApp {
 
         self.step(ctx);
         craft_ui::shell::embed::logic(ctx, || crate::unsaved::close_requested(self));
+        #[cfg(target_arch = "wasm32")]
+        self.publish_leave_guard();
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
@@ -984,11 +992,20 @@ impl eframe::App for MaterialCraftApp {
             craft_ui::shell::WindowDialogs::of(ui.ctx(), &craft_ui::runtime::env::WindowKey::main()).with(|dialogs| panels.pump_with(dialogs, Some(&*frame)));
         }
         #[cfg(target_arch = "wasm32")]
-        let _ = frame;
+        {
+            let _ = frame;
+            self.publish_leave_guard();
+        }
     }
 }
 
 impl MaterialCraftApp {
+    /// The browser can leave after visible UI work, or after a hidden tab's logic pass.
+    #[cfg(target_arch = "wasm32")]
+    fn publish_leave_guard(&self) {
+        craft_quit::web::hold_leave(crate::unsaved::needs_confirmation(&self.session) || crate::native_dialogs::downloads_pending(self));
+    }
+
     /// Per-frame logic before drawing, once per frame (eframe's `logic`, never a second pass): the control channel,
     /// picks and jobs, cooking, autosave, the fired commands, the clipboard and the notices.
     pub fn step(&mut self, ctx: &egui::Context) {

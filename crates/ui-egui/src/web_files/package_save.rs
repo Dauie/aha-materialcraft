@@ -69,16 +69,20 @@ impl PackageSave {
         let Some(request) = &app.ui.windows.package_save else { return };
 
         let mut form = SaveForm { name: request.name.clone(), archive: request.archive };
-        let shown = FormDialog::new(tr("Save package"), Bind::bound(&mut form)).ok_label(tr("Download")).show(ui, |ui, _, form| {
-            let _ = TextField::new(tr("Name"), Bind::bound(&mut form.name)).show(ui);
-            RadioGroup::new(tr("Format"), Bind::bound(&mut form.archive)).show(ui, |ui, _| {
-                Stack::new().show(ui, |ui, _| {
-                    Radio::new(false).label(tr("SBS XML Package (*.sbs)")).detail(tr("Downloads the SBS and resources together in a ZIP.")).show(ui);
-                    Radio::new(true).label(tr("MaterialCraft Project (*.mcraft)")).show(ui);
+        let mut open = true;
+        let shown = FormDialog::new(tr("Save package"), Bind::bound(&mut form))
+            .opened(Bind::bound(&mut open))
+            .ok_label(tr("Download"))
+            .show(ui, |ui, _, form| {
+                let _ = TextField::new(tr("Name"), Bind::bound(&mut form.name)).show(ui);
+                RadioGroup::new(tr("Format"), Bind::bound(&mut form.archive)).show(ui, |ui, _| {
+                    Stack::new().show(ui, |ui, _| {
+                        Radio::new(false).label(tr("SBS XML Package (*.sbs)")).detail(tr("Downloads the SBS and resources together in a ZIP.")).show(ui);
+                        Radio::new(true).label(tr("Aha Kiln Project (*.mcraft)")).show(ui);
+                    });
                 });
+                true
             });
-            true
-        });
         if let Some(request) = &mut app.ui.windows.package_save {
             request.name = form.name;
             request.archive = form.archive;
@@ -160,9 +164,7 @@ impl PackageSave {
         // Refreshing dependencies during a download does not edit this document
         let mut now = app.session.pkg.clone();
         now.dependencies.clone_from(&saved.dependencies);
-        if now == *saved {
-            app.session.modified = false;
-        }
+        app.session.file_written(now == *saved);
     }
 }
 

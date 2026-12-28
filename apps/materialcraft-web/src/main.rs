@@ -13,6 +13,8 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 #[cfg(target_arch = "wasm32")]
+mod aha_handoff;
+#[cfg(target_arch = "wasm32")]
 mod web;
 
 #[cfg(target_arch = "wasm32")]
@@ -35,7 +37,8 @@ mod tests {
         let (_, hint) = html.split_once("<p id=\"materialcraft_stalled\">").expect("stalled-startup hint in the loading element");
 
         assert!(hint.contains("failed to") && hint.contains("<a href=\"\">Reload</a>"), "{hint}");
-        assert!(html.contains("animation: materialcraft-stalled"), "the hint appears after a delay");
+        assert!(include_str!("../editor.css").contains("animation: materialcraft-stalled"), "the hint appears after a delay");
+        assert!(html.contains("<link rel=\"stylesheet\" href=\"./editor.css\">"), "the page loads its styles");
         assert!(html.contains("id=\"materialcraft_canvas\"") && html.contains("data-cargo-profile=\"wasm-release\""));
         assert!(html.contains("data-compression-algorithm=\"gzip\""), "release WASM uses Trunk's generated gzip loader");
         assert!(!html.contains("<script"), "trunk injects the generated loader; the page has no script of its own");

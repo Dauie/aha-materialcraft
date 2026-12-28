@@ -93,7 +93,7 @@ fn parse_args(argv: &[std::ffi::OsString]) -> Result<Option<Args>, String> {
         }
     }
     if launch_profile::current().is_nightly() && args.control.is_some() {
-        return Err("MaterialCraft Nightly does not open the automation control server".into());
+        return Err("Aha Kiln Nightly does not open the automation control server".into());
     }
     Ok(Some(args))
 }
@@ -174,7 +174,7 @@ fn report_launch_profile_error(error: &str) {
         }
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
         let _ = rfd::MessageDialog::new()
-            .set_title("MaterialCraft Nightly")
+            .set_title("Aha Kiln Nightly")
             .set_description(error)
             .set_level(rfd::MessageLevel::Error)
             .set_buttons(rfd::MessageButtons::Ok)
@@ -278,7 +278,7 @@ fn agents(ctx: &egui::Context, dir: Option<std::path::PathBuf>, control: Option<
     let save_dir = dir.clone();
     let save: materialcraft_ui_egui::agents::SaveFn = Box::new(move |settings| match &save_dir {
         Some(dir) => write_settings(dir, settings),
-        None => Err("MaterialCraft has no settings folder, so the agent settings can't be saved".into()),
+        None => Err("Aha Kiln has no settings folder, so the agent settings can't be saved".into()),
     });
     let agents = materialcraft_ui_egui::agents::Agents::new(dir, version(), switch, settings, save);
     match control {
@@ -319,7 +319,10 @@ fn main() {
     use craft_window::policy;
     let window_frame = policy::decide_for(craft_window::Prefix::new("MATERIALCRAFT"), policy::Backend::from_env(), policy::TitleBarPref::Integrated);
     let mut viewport = policy::apply(
-        egui::ViewportBuilder::default().with_title(os_window::name_for(os_window::identity())).with_inner_size(DEFAULT_SIZE).with_min_inner_size(MIN_SIZE),
+        egui::ViewportBuilder::default()
+            .with_title(if nightly { "Aha Kiln Nightly" } else { "Aha Kiln" })
+            .with_inner_size(DEFAULT_SIZE)
+            .with_min_inner_size(MIN_SIZE),
         &window_frame.frame,
     );
 
@@ -412,16 +415,16 @@ fn main() {
             }
             if previous_nightly_unclean || session_health_warning {
                 let message = if previous_nightly_unclean {
-                    "The previous MaterialCraft Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent."
+                    "The previous Aha Kiln Nightly session did not finish normally. No diagnostics have been sent."
                 } else {
-                    "MaterialCraft Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
+                    "Aha Kiln Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
                 };
                 app.toast(message, false);
                 exit_notice.store(previous_nightly_unclean, std::sync::atomic::Ordering::Relaxed);
             }
 
             Ok(Box::new(app.with_display_loss_recovery(|message| {
-                let _ = rfd::MessageDialog::new().set_title("MaterialCraft").set_description(message).set_level(rfd::MessageLevel::Error).show();
+                let _ = rfd::MessageDialog::new().set_title("Aha Kiln").set_description(message).set_level(rfd::MessageLevel::Error).show();
             })))
         }),
     );
@@ -451,6 +454,11 @@ mod tests {
             let desktop = window_icon(false, Some(bundled), nightly).unwrap();
 
             assert!(bundle.is_empty(), "eframe must leave the bundle icon in place");
+            // The stable Aha mark has its own transparent margin. Only the Mac standalone launch adds an inset.
+            let source = craft::image_codecs::decode(if nightly { ICON_NIGHTLY_PNG } else { ICON_PNG }).unwrap();
+            assert_eq!((desktop.width, desktop.height), (source.width(), source.height()));
+            assert!(desktop.rgba == source.to_rgba8(), "desktop must use its exact source icon without another inset");
+            assert_eq!((dock.width, dock.height), (desktop.width, desktop.height));
             let opaque_span = |icon: &egui::IconData| {
                 let middle = icon.rgba.chunks_exact(icon.width as usize * 4).nth(icon.height as usize / 2).unwrap();
                 let mut pixels = middle.as_chunks::<4>().0.iter();
@@ -459,8 +467,11 @@ mod tests {
                 assert_eq!(left, right, "the icon stays centred");
                 icon.width as usize - left - right
             };
-            assert!(opaque_span(&dock) < dock.width as usize);
-            assert_eq!(opaque_span(&desktop), desktop.width as usize);
+            let desktop_span = opaque_span(&desktop);
+            if nightly {
+                assert_eq!(desktop_span, desktop.width as usize);
+            }
+            assert!(opaque_span(&dock) < desktop_span, "Mac standalone must add a margin to the source icon");
         }
     }
 

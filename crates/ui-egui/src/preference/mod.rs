@@ -287,7 +287,7 @@ fn apply_agent_settings(app: &mut MaterialCraftApp) -> Result<(), String> {
         return Err(format!("{not_saved}: {}", tr("an AI agent is using the window; press the button again once it has finished")));
     }
     if agents.launched_with_control_flag() && next.connect_agents != agents.settings().connect_agents {
-        let why = tr("MaterialCraft was started with --control; start it normally to change Let AI agents use this window");
+        let why = tr("Aha Kiln was started with --control; start it normally to change Let AI agents use this window");
         return Err(format!("{not_saved}: {why}"));
     }
     agents.set(next).map_err(|error| format!("{not_saved}: {error}"))

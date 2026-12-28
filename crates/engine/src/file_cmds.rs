@@ -28,7 +28,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             "Open...",
             ["File"],
             Some("Ctrl+O"),
-            "{path} opens an SBS or MaterialCraft package; returns `warnings` and `path` (null when unsupported content requires Save As)",
+            "{path} opens an SBS or Aha Kiln package; returns `warnings` and `path` (null when unsupported content requires Save As)",
             always,
             open
         ),
@@ -525,7 +525,7 @@ pub(crate) fn save_to_path(s: &mut Session, path: &str) -> Result<J> {
     let reply = save_result(s, &path, bytes);
     s.path = Some(path.clone());
     s.refresh_saved_links(&path, dependency_paths);
-    s.modified = false;
+    s.file_written(true);
 
     Ok(reply)
 }
@@ -541,7 +541,7 @@ pub fn save_warning(package: &Package, path: &str) -> Option<&'static str> {
         || materialcraft_formats::project::ProjectFiles::bundled_dependency_paths(package, false)
             .is_ok_and(|paths| paths.iter().filter_map(|path| package.dependencies.get(path)).any(|source| uses_builtin_font(source)));
 
-    uses_font.then_some("The built-in stroke font renders only in MaterialCraft. Assign a package font to share this Text node with other applications.")
+    uses_font.then_some("The built-in stroke font renders only in Aha Kiln. Assign a package font to share this Text node with other applications.")
 }
 
 /// Report the result of a successful package save, including compatibility notices.

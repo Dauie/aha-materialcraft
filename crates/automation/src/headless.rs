@@ -268,7 +268,7 @@ impl Headless {
             self.session.record_saved_sbs(saved, dependency_paths);
         }
         self.session.path = Some(path.clone());
-        self.session.modified = false;
+        self.session.file_written(true);
         Ok(reply)
     }
 

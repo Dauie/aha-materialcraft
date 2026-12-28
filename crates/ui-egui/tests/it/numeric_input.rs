@@ -82,6 +82,43 @@ fn graph_name_typed_across_frames_commits_on_focus_loss() {
 }
 
 #[test]
+fn native_end_then_tab_or_return_commits_the_graph_identifier() {
+    for commit in [Key::Tab, Key::Enter] {
+        // The numeric-input harness adds and inspects a node. Use the empty graph setup
+        // from the graph-name test so this probes the graph's own Identifier field.
+        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), super::input_test_ui());
+        app.run("file.new", json!({"template":"empty"})).unwrap();
+        app.session.reset_history();
+        let mut h = Harness::builder().with_size(vec2(1600.0, 960.0)).with_step_dt(1.0 / 60.0).build_eframe(|cc| {
+            MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
+            app
+        });
+        h.run_steps(8);
+        h.state_mut().run("graph.select", json!({"ids": []})).unwrap();
+        h.run_steps(3);
+        let identifier = || By::new().role(egui::Role::TextInput).label("Identifier");
+        h.get(identifier()).click();
+        h.step();
+        h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+        h.step();
+        type_text(&mut h, "Graph");
+        assert_eq!(h.get(identifier()).value().as_deref(), Some("Graph"));
+
+        // Put the caret at the start first, so dropping End would prepend the suffix.
+        h.key_press(Key::Home);
+        h.step();
+        h.key_press(Key::End);
+        h.step();
+        h.event(Event::Text("_end".into()));
+        h.step();
+        assert_eq!(h.get(identifier()).value().as_deref(), Some("Graph_end"), "End moved the caret before the next text frame");
+        h.key_press(commit);
+        h.step();
+        assert_eq!(h.state().session.graph().unwrap().name, "Graph_end", "{commit:?} commits without a blank frame");
+    }
+}
+
+#[test]
 fn offset_x_commits_on_enter_and_focus_loss_with_undo() {
     let separator = decimal_separator();
 

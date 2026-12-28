@@ -103,6 +103,12 @@ pub(crate) fn pending(app: &MaterialCraftApp) -> bool {
     !app.picks.is_empty()
 }
 
+/// Whether leaving the browser would abandon a package save or an export download.
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn downloads_pending(app: &MaterialCraftApp) -> bool {
+    !app.downloads.is_empty() || app.picks.values().any(|then| matches!(then, Then::Download | Then::DownloadPackage { .. }))
+}
+
 /// Asks the host for a file, then does `then` with the answer. While another pick waits, the request is dropped: the
 /// host cannot bring an open picker forward.
 pub(crate) fn ask(app: &mut MaterialCraftApp, request: PickRequest, then: Then) {
@@ -181,7 +187,7 @@ pub(crate) fn export_log(app: &mut MaterialCraftApp) {
 fn log_for_export(session: &materialcraft_engine::Session) -> String {
     use std::fmt::Write as _;
 
-    let mut text = format!("MaterialCraft {}\nMessage details omitted to protect document names and paths.\n", materialcraft_engine::VERSION);
+    let mut text = format!("Aha Kiln {}\nMessage details omitted to protect document names and paths.\n", materialcraft_engine::VERSION);
 
     // Raw Console messages can contain names and paths in platform-specific error formats
     for message in &session.log {

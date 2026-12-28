@@ -16,6 +16,11 @@ const LIBRARY_URL: &str = "sbs";
 const LIBRARY_DOWNLOAD_TIMEOUT_MS: i32 = 120_000;
 
 pub fn start() {
+    if !crate::aha_handoff::accepts_page() {
+        crate::aha_handoff::started(false);
+        return;
+    }
+
     eframe::WebLogger::init(log::LevelFilter::Info).ok();
     capture_app_shortcuts();
     wasm_bindgen_futures::spawn_local(async {
@@ -28,13 +33,14 @@ pub fn start() {
             Some(canvas) => run(canvas).await,
             None => Err(format!("the page has no <canvas id=\"{CANVAS_ID}\">")),
         };
+        crate::aha_handoff::started(result.is_ok());
         if let Some(el) = document.get_element_by_id(LOADING_ID) {
             match result {
                 Ok(()) => el.remove(),
                 Err(e) => {
-                    log::error!("MaterialCraft failed to start: {e}");
+                    log::error!("Aha Kiln failed to start: {e}");
                     el.set_text_content(Some(&format!(
-                        "MaterialCraft failed to start: {e}. It needs a browser with WebGPU (current Chrome, Edge or Safari) or at least WebGL2."
+                        "Aha Kiln failed to start: {e}. It needs a browser with WebGPU (current Chrome, Edge or Safari) or at least WebGL2."
                     )));
                 }
             }
@@ -56,7 +62,14 @@ async fn run(canvas: web_sys::HtmlCanvasElement) -> Result<(), String> {
         create.instance_descriptor.backends = eframe::wgpu::Backends::GL;
     }
     eframe::WebRunner::new()
-        .start(canvas, options, Box::new(|cc| Ok(Box::new(MaterialCraftApp::new(cc, session, materialcraft_ui_egui::StartOptions::browser())))))
+        .start(
+            canvas,
+            options,
+            Box::new(|cc| {
+                crate::aha_handoff::install(&cc.egui_ctx);
+                Ok(Box::new(MaterialCraftApp::new(cc, session, materialcraft_ui_egui::StartOptions::browser())))
+            }),
+        )
         .await
         .map_err(|e| e.as_string().unwrap_or_else(|| format!("{e:?}")))
 }
@@ -134,13 +147,14 @@ async fn step(progress: f32, status: &str) {
 /// The app's shortcuts (Ctrl+S, Ctrl+O, Ctrl+D, F5…) would also trigger the browser's own
 /// actions; take them first. Copy, cut and paste stay with the browser, which turns them into
 /// the clipboard events egui reads. Shortcuts the browser reserves (Ctrl+N, Ctrl+T, Ctrl+W)
-/// never reach the page.
+/// never reach the page. The space bar is not taken here: without its default action a text field
+/// gets no space, and egui already takes it while no field has the keyboard.
 fn capture_app_shortcuts() {
     let Some(window) = web_sys::window() else { return };
     let on_key = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(|e: web_sys::KeyboardEvent| {
         let ctrl = e.ctrl_key() || e.meta_key();
         let k = e.key().to_ascii_lowercase();
-        let taken = (ctrl && ["s", "o", "d", "a", "z", "y", "e"].contains(&k.as_str())) || k == "f5" || (k == " " && !ctrl);
+        let taken = (ctrl && ["s", "o", "d", "a", "z", "y", "e"].contains(&k.as_str())) || k == "f5";
         if taken {
             e.prevent_default();
         }

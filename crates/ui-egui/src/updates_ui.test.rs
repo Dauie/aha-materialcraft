@@ -19,6 +19,7 @@ fn no_pins() -> std::path::PathBuf {
 fn app() -> MaterialCraftApp {
     let mut app = MaterialCraftApp::headless(sample_session(), UiState::default());
     app.updates_rt.updater = Some(Updater::new(&crate::UPDATE_APP, "0.1.0").with_pins_path(no_pins()));
+    app.updates_rt.asks = true;
 
     app
 }
@@ -43,7 +44,7 @@ fn release() -> craft_update::Release {
     craft_update::Release {
         tag: "v99.0.0".into(),
         version: craft_update::parse_version("99.0.0"),
-        name: "MaterialCraft 99.0.0".into(),
+        name: "Aha Kiln 99.0.0".into(),
         html_url: "https://github.com/storytold/materialcraft/releases/tag/v99.0.0".into(),
         ..Default::default()
     }
@@ -67,6 +68,7 @@ fn offer(updater: &mut Updater) {
 
 pub(super) fn open_prompt(app: &mut MaterialCraftApp) {
     app.updates_rt.updater = Some(Updater::new(&crate::UPDATE_APP, "0.1.0").with_pins_path(no_pins()));
+    app.updates_rt.asks = true;
     let Some(updater) = app.updates_rt.updater.as_mut() else { return };
     offer(updater);
 }
@@ -111,6 +113,24 @@ fn the_menu_command_starts_a_check_on_the_next_frame() {
     // Dropping the app ends the wait with an error if no check was started
     drop(app);
     checks.recv().unwrap();
+}
+
+/// The original's releases would install the original over this edition.
+#[test]
+fn the_app_as_shipped_never_asks_for_releases() {
+    let (mut app, checks, calls) = app_with_source();
+    app.updates_rt.asks = Runtime::default().asks;
+    app.set_startup_update_check(true);
+    let ctx = egui::Context::default();
+    menus::invoke(&mut app, &ctx, COMMAND);
+    assert!(!app.updates_rt.check_requested);
+    assert!(app.toasts.iter().any(|toast| toast.text == "Updates come with the Aha Store."));
+    tick(&mut app, &ctx);
+    tick(&mut app, &ctx);
+    assert_eq!(app.updates_rt.updater.as_ref().unwrap().status(), &Status::Idle);
+    drop(app);
+    assert!(checks.recv().is_err(), "nothing was asked");
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
 }
 
 #[test]
